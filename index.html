@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>개코 - Java Developer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+    * { font-family: 'Inter', sans-serif; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: #080c14;
+      min-height: 100vh;
+    }
+
+    /* Atmospheric background blobs */
+    .atmo-bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+    }
+    .atmo-bg::before {
+      content: '';
+      position: absolute;
+      top: -20%;
+      left: -10%;
+      width: 60%;
+      height: 70%;
+      background: radial-gradient(ellipse, rgba(37,99,235,0.18) 0%, transparent 70%);
+    }
+    .atmo-bg::after {
+      content: '';
+      position: absolute;
+      bottom: -10%;
+      right: -5%;
+      width: 55%;
+      height: 60%;
+      background: radial-gradient(ellipse, rgba(109,40,217,0.15) 0%, transparent 70%);
+    }
+
+    /* Glass panel */
+    .glass {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .glass-hover {
+      transition: background 0.25s, border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+    }
+    .glass-hover:hover {
+      background: rgba(255,255,255,0.08);
+      border-color: rgba(255,255,255,0.18);
+      transform: translateY(-3px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    /* Horizontal scroll row */
+    .scroll-row {
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .scroll-row::-webkit-scrollbar { display: none; }
+
+    /* Pill nav */
+    .nav-pill {
+      padding: 6px 18px;
+      border-radius: 9999px;
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: rgba(255,255,255,0.5);
+      transition: all 0.2s;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .nav-pill:hover { color: white; background: rgba(255,255,255,0.08); }
+    .nav-pill.active { color: white; background: rgba(255,255,255,0.12); }
+
+    /* Fade-in */
+    .fade-in {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+    /* Progress bar */
+    .progress-bar {
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255,255,255,0.1);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+    }
+
+    /* Glow text */
+    .glow-blue { text-shadow: 0 0 40px rgba(59,130,246,0.6); }
+
+    /* Sidebar avatar pulse */
+    .avatar-ring {
+      box-shadow: 0 0 0 2px rgba(59,130,246,0.6), 0 0 20px rgba(59,130,246,0.3);
+    }
+
+    /* Tag */
+    .tag {
+      padding: 3px 10px;
+      border-radius: 4px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(255,255,255,0.08);
+      color: rgba(255,255,255,0.65);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    /* Section label */
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.35);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body class="text-white overflow-x-hidden">
+
+  <div class="atmo-bg"></div>
+
+  <!-- ========== TOP NAV ========== -->
+  <header class="fixed top-0 w-full z-50" style="background:rgba(8,12,20,0.75); backdrop-filter:blur(24px); border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div class="flex items-center justify-between px-8 py-3">
+
+      <!-- Left: avatar + name -->
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-full avatar-ring bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-sm font-bold">개</div>
+        <span class="text-sm font-semibold text-white/80">gaeko</span>
+      </div>
+
+      <!-- Center: pill nav -->
+      <nav class="hidden md:flex items-center gap-1">
+        <a href="#home"     class="nav-pill active">Home</a>
+        <a href="#about"    class="nav-pill">About</a>
+        <a href="#skills"   class="nav-pill">Skills</a>
+        <a href="#projects" class="nav-pill">Projects</a>
+        <a href="#contact"  class="nav-pill">Contact</a>
+      </nav>
+
+      <!-- Right: icons + time -->
+      <div class="flex items-center gap-4 text-white/40">
+        <!-- search -->
+        <svg class="w-4 h-4 hover:text-white cursor-pointer transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35" stroke-linecap="round"/></svg>
+        <!-- settings -->
+        <svg class="w-4 h-4 hover:text-white cursor-pointer transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-xs font-medium" id="clock"></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========== MAIN LAYOUT ========== -->
+  <div class="relative z-10 flex pt-14 min-h-screen">
+
+    <!-- LEFT SIDEBAR -->
+    <aside class="hidden lg:flex flex-col w-52 shrink-0 px-5 py-10 gap-6 sticky top-14 h-[calc(100vh-3.5rem)]">
+      <div>
+        <div class="section-label">Developer</div>
+        <h2 class="text-2xl font-black text-white leading-tight">개코<br><span class="text-blue-400">Profile</span></h2>
+      </div>
+
+      <div class="space-y-0.5">
+        <a href="#home"     class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/6 transition-all">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/></svg>
+          Home
+        </a>
+        <a href="#about"    class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/6 transition-all">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+          About
+        </a>
+        <a href="#skills"   class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/6 transition-all">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Skills
+        </a>
+        <a href="#projects" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/6 transition-all">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M7 3a1 1 0 000 2h6a1 1 0 100-2H7zM4 7a1 1 0 011-1h10a1 1 0 110 2H5a1 1 0 01-1-1zM2 11a2 2 0 012-2h12a2 2 0 012 2v4a2 2 0 01-2 2H4a2 2 0 01-2-2v-4z"/></svg>
+          Projects
+        </a>
+        <a href="#contact"  class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/6 transition-all">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z"/><path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z"/></svg>
+          Contact
+        </a>
+      </div>
+
+      <!-- Stats mini panel -->
+      <div class="glass rounded-xl p-4 mt-auto">
+        <div class="section-label mb-3">Stats</div>
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-white/50">Java</span>
+              <span class="text-white/70">90%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:90%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-white/50">Backend</span>
+              <span class="text-white/70">85%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:85%"></div></div>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1.5">
+              <span class="text-white/50">Frontend</span>
+              <span class="text-white/70">60%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" style="width:60%"></div></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 px-6 lg:px-10 py-10 space-y-20 max-w-5xl">
+
+      <!-- ===== HERO ===== -->
+      <section id="home" class="fade-in">
+        <div class="glass rounded-2xl overflow-hidden relative" style="min-height:360px;">
+          <!-- Atmospheric gradient -->
+          <div class="absolute inset-0" style="background:linear-gradient(135deg,rgba(37,99,235,0.25) 0%,rgba(109,40,217,0.2) 50%,rgba(5,150,105,0.15) 100%);"></div>
+          <!-- Grid pattern overlay -->
+          <div class="absolute inset-0 opacity-5" style="background-image:linear-gradient(rgba(255,255,255,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.3) 1px,transparent 1px);background-size:40px 40px;"></div>
+
+          <div class="relative z-10 flex flex-col justify-end p-8 md:p-12 h-full" style="min-height:360px;">
+            <div class="max-w-2xl">
+              <p class="section-label mb-2">Java Developer</p>
+              <h1 class="text-5xl md:text-7xl font-black tracking-tight mb-3 glow-blue">개코</h1>
+              <p class="text-white/60 text-base mb-8 max-w-md">안녕하세요. Java를 사랑하는 개발자 개코입니다. 잘 부탁드립니다.</p>
+              <div class="flex flex-wrap gap-3">
+                <a href="#contact"
+                   class="px-6 py-2.5 rounded-full text-sm font-semibold transition-all"
+                   style="background:rgba(59,130,246,0.9); hover:background:rgb(59,130,246)">
+                  연락하기
+                </a>
+                <a href="#projects"
+                   class="px-6 py-2.5 rounded-full text-sm font-semibold glass glass-hover">
+                  포트폴리오 보기
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== ABOUT ===== -->
+      <section id="about" class="fade-in">
+        <div class="section-label mb-3">About Me</div>
+        <h2 class="text-2xl font-bold mb-6">개발자 소개</h2>
+
+        <div class="grid md:grid-cols-3 gap-4">
+          <!-- Main about card -->
+          <div class="md:col-span-2 glass glass-hover rounded-2xl p-6">
+            <div class="flex items-center gap-4 mb-5">
+              <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500 to-violet-600 flex items-center justify-center text-xl font-black avatar-ring">개</div>
+              <div>
+                <h3 class="text-lg font-bold">개코</h3>
+                <p class="text-blue-400 text-sm font-medium">Java Developer</p>
+              </div>
+            </div>
+            <p class="text-white/70 text-sm leading-relaxed mb-3">
+              안녕하세요. java 개발자 개코입니다. 잘 부탁드립니다.
+            </p>
+            <p class="text-white/50 text-sm leading-relaxed">
+              Java를 기반으로 백엔드 개발에 집중하고 있으며, 깔끔하고 유지보수하기 쉬운 코드를 작성하기 위해 항상 노력합니다.
+            </p>
+          </div>
+
+          <!-- Info cards -->
+          <div class="flex flex-col gap-4">
+            <div class="glass glass-hover rounded-2xl p-5 flex-1">
+              <p class="section-label mb-1">이메일</p>
+              <p class="text-sm text-white/80 font-medium">gaeko@naver.com</p>
+            </div>
+            <div class="glass glass-hover rounded-2xl p-5 flex-1">
+              <p class="section-label mb-1">전문 분야</p>
+              <p class="text-sm text-white/80 font-medium">Backend / Java</p>
+            </div>
+            <div class="glass glass-hover rounded-2xl p-5 flex-1">
+              <p class="section-label mb-1">상태</p>
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <p class="text-sm text-emerald-400 font-medium">오픈 투 워크</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== SKILLS ===== -->
+      <section id="skills" class="fade-in">
+        <div class="section-label mb-3">Tech Stack</div>
+        <h2 class="text-2xl font-bold mb-6">Skills</h2>
+
+        <div class="scroll-row pb-2">
+          <!-- Java -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(59,130,246,0.6);">
+            <div class="text-4xl mb-3">☕</div>
+            <p class="font-bold text-sm">Java</p>
+            <p class="text-xs text-blue-400 mt-1 font-semibold">MAIN</p>
+          </div>
+          <!-- Spring Boot -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(134,239,172,0.6);">
+            <div class="text-4xl mb-3">🍃</div>
+            <p class="font-bold text-sm">Spring Boot</p>
+            <p class="text-xs text-emerald-400 mt-1 font-semibold">FRAMEWORK</p>
+          </div>
+          <!-- HTML -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(251,146,60,0.6);">
+            <div class="text-4xl mb-3">🌐</div>
+            <p class="font-bold text-sm">HTML</p>
+            <p class="text-xs text-orange-400 mt-1 font-semibold">MARKUP</p>
+          </div>
+          <!-- CSS -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(167,139,250,0.6);">
+            <div class="text-4xl mb-3">🎨</div>
+            <p class="font-bold text-sm">CSS</p>
+            <p class="text-xs text-violet-400 mt-1 font-semibold">STYLE</p>
+          </div>
+          <!-- JavaScript -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(250,204,21,0.6);">
+            <div class="text-4xl mb-3">⚡</div>
+            <p class="font-bold text-sm">JavaScript</p>
+            <p class="text-xs text-yellow-400 mt-1 font-semibold">SCRIPT</p>
+          </div>
+          <!-- MySQL -->
+          <div class="glass glass-hover rounded-2xl p-5 shrink-0 w-36 text-center cursor-default"
+               style="border-top: 2px solid rgba(56,189,248,0.6);">
+            <div class="text-4xl mb-3">🗄️</div>
+            <p class="font-bold text-sm">MySQL</p>
+            <p class="text-xs text-sky-400 mt-1 font-semibold">DATABASE</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PROJECTS ===== -->
+      <section id="projects" class="fade-in">
+        <div class="section-label mb-3">Portfolio</div>
+        <h2 class="text-2xl font-bold mb-6">Projects</h2>
+
+        <div class="grid md:grid-cols-3 gap-4">
+
+          <!-- Alpha — Blue -->
+          <div class="glass glass-hover rounded-2xl overflow-hidden cursor-pointer group">
+            <!-- Thumbnail -->
+            <div class="h-36 relative flex items-center justify-center text-5xl"
+                 style="background:linear-gradient(135deg,rgba(37,99,235,0.4),rgba(109,40,217,0.3));">
+              📦
+              <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                   style="background:rgba(59,130,246,0.15);"></div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-2">
+                <h3 class="font-bold text-sm">프로젝트 Alpha</h3>
+                <span class="tag ml-2 shrink-0">REST API</span>
+              </div>
+              <p class="text-white/50 text-xs leading-relaxed mb-4">Spring Boot 기반 RESTful API 서버. 사용자 인증 및 CRUD 기능 구현.</p>
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                <span class="tag">Java</span>
+                <span class="tag">Spring Boot</span>
+                <span class="tag">MySQL</span>
+              </div>
+              <div class="flex gap-4">
+                <a href="#" class="text-xs text-white/40 hover:text-blue-400 transition-colors font-medium">GitHub ↗</a>
+                <a href="#" class="text-xs text-white/40 hover:text-blue-400 transition-colors font-medium">Live ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Beta — Violet -->
+          <div class="glass glass-hover rounded-2xl overflow-hidden cursor-pointer group">
+            <div class="h-36 relative flex items-center justify-center text-5xl"
+                 style="background:linear-gradient(135deg,rgba(109,40,217,0.4),rgba(5,150,105,0.2));">
+              🛒
+              <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                   style="background:rgba(139,92,246,0.15);"></div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-2">
+                <h3 class="font-bold text-sm">프로젝트 Beta</h3>
+                <span class="tag ml-2 shrink-0">E-Commerce</span>
+              </div>
+              <p class="text-white/50 text-xs leading-relaxed mb-4">온라인 쇼핑몰 백엔드. 상품 관리, 주문 처리, 결제 연동 포함.</p>
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                <span class="tag">Java</span>
+                <span class="tag">JPA</span>
+                <span class="tag">PostgreSQL</span>
+              </div>
+              <div class="flex gap-4">
+                <a href="#" class="text-xs text-white/40 hover:text-violet-400 transition-colors font-medium">GitHub ↗</a>
+                <a href="#" class="text-xs text-white/40 hover:text-violet-400 transition-colors font-medium">Live ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gamma — Emerald -->
+          <div class="glass glass-hover rounded-2xl overflow-hidden cursor-pointer group">
+            <div class="h-36 relative flex items-center justify-center text-5xl"
+                 style="background:linear-gradient(135deg,rgba(5,150,105,0.4),rgba(37,99,235,0.2));">
+              💬
+              <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity"
+                   style="background:rgba(16,185,129,0.15);"></div>
+            </div>
+            <div class="p-5">
+              <div class="flex items-start justify-between mb-2">
+                <h3 class="font-bold text-sm">프로젝트 Gamma</h3>
+                <span class="tag ml-2 shrink-0">Realtime</span>
+              </div>
+              <p class="text-white/50 text-xs leading-relaxed mb-4">WebSocket 기반 실시간 채팅 앱. 양방향 통신과 채팅방 관리 구현.</p>
+              <div class="flex flex-wrap gap-1.5 mb-4">
+                <span class="tag">Java</span>
+                <span class="tag">WebSocket</span>
+                <span class="tag">JavaScript</span>
+              </div>
+              <div class="flex gap-4">
+                <a href="#" class="text-xs text-white/40 hover:text-emerald-400 transition-colors font-medium">GitHub ↗</a>
+                <a href="#" class="text-xs text-white/40 hover:text-emerald-400 transition-colors font-medium">Live ↗</a>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ===== CONTACT ===== -->
+      <section id="contact" class="fade-in pb-16">
+        <div class="section-label mb-3">Get in Touch</div>
+        <h2 class="text-2xl font-bold mb-6">Contact</h2>
+
+        <div class="glass rounded-2xl p-8 md:p-10 relative overflow-hidden">
+          <div class="absolute inset-0 pointer-events-none"
+               style="background:linear-gradient(135deg,rgba(37,99,235,0.08),rgba(109,40,217,0.08));"></div>
+          <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div>
+              <h3 class="text-xl font-bold mb-1">함께 일해봐요</h3>
+              <p class="text-white/50 text-sm">프로젝트 협업이나 문의 사항이 있으시면 언제든지 연락주세요.</p>
+            </div>
+            <a href="mailto:gaeko@naver.com"
+               class="shrink-0 flex items-center gap-3 px-10 py-4 rounded-full font-semibold text-sm transition-all duration-300 hover:scale-105 hover:shadow-2xl"
+               style="background:linear-gradient(135deg,rgba(37,99,235,0.8),rgba(109,40,217,0.8)); box-shadow:0 8px 32px rgba(37,99,235,0.3);">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+              </svg>
+              gaeko@naver.com
+            </a>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="relative z-10 text-center py-6 text-xs text-white/20 border-t border-white/5">
+    © 2026 개코. All rights reserved.
+  </footer>
+
+  <script>
+    // Clock
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2,'0');
+      const m = String(now.getMinutes()).padStart(2,'0');
+      document.getElementById('clock').textContent = h + ':' + m;
+    }
+    updateClock();
+    setInterval(updateClock, 10000);
+
+    // Scroll fade-in
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.fade-in').forEach(el => obs.observe(el));
+
+    // Nav pill active on scroll
+    const sections = document.querySelectorAll('section[id]');
+    const pills = document.querySelectorAll('.nav-pill');
+    const sectionObs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          pills.forEach(p => p.classList.remove('active'));
+          const match = document.querySelector(`.nav-pill[href="#${e.target.id}"]`);
+          if (match) match.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-40% 0px -55%' });
+    sections.forEach(s => sectionObs.observe(s));
+
+    // Contact button hover (inline style fallback)
+    const contactBtn = document.querySelector('a[href="mailto:gaeko@naver.com"]');
+    if (contactBtn) {
+      contactBtn.addEventListener('mouseenter', () => {
+        contactBtn.style.background = 'linear-gradient(135deg,rgba(59,130,246,0.95),rgba(139,92,246,0.95))';
+      });
+      contactBtn.addEventListener('mouseleave', () => {
+        contactBtn.style.background = 'linear-gradient(135deg,rgba(37,99,235,0.8),rgba(109,40,217,0.8))';
+      });
+    }
+  </script>
+
+</body>
+</html>
